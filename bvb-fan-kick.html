@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BVB-Fan-Kick</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg viewBox='0 0 541 541' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='270.5' cy='270.5' r='270.5' fill='%23FDE100'/%3E%3Cpath d='M271.741 20.3061L524.225 273.74L271.741 527.174L19.2575 273.74L271.741 20.3061Z' fill='%23000000'/%3E%3Cpath d='M271.741 20.3061L524.225 273.74L271.741 527.174L19.2575 273.74L271.741 20.3061Z' stroke='%23FDE100' stroke-width='15'/%3E%3Cg%3E%3Cpath d='M271.741 127.174L427.536 273.74L271.741 420.306L115.947 273.74L271.741 127.174Z' fill='white'/%3E%3Cpath d='M271.741 127.174L427.536 273.74L271.741 420.306L115.947 273.74L271.741 127.174Z' stroke='%23000000' stroke-width='15'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='Inter' font-size='100' font-weight='bold' fill='%23000000'%3EBVB%3C/text%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            text-align: center;
+            background-color: #ffffff;
+            padding: 3rem;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+        }
+        .logo-splash {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #fde047; /* BVB-Gelb */
+            z-index: 20;
+            opacity: 1;
+            transition: opacity 1s ease-in-out;
+            color: #000000;
+        }
+        .logo-splash.hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+        .bvb-logo-svg {
+            width: 200px;
+            height: auto;
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-30px);
+            }
+            60% {
+                transform: translateY(-15px);
+            }
+        }
+        canvas {
+            background-color: #fff;
+            border: 2px solid #000;
+            border-radius: 1rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            touch-action: none;
+            cursor: pointer;
+        }
+        .battery-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 60px;
+            height: 30px;
+            border: 2px solid #000;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 2px;
+            box-sizing: border-box;
+            background-color: #fff;
+        }
+        .battery-level {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease-in-out, background-color 0.3s ease-in-out;
+        }
+        .battery-cap {
+            position: absolute;
+            right: -6px;
+            width: 8px;
+            height: 16px;
+            background-color: #000;
+            border-radius: 0 2px 2px 0;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        #goal-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: bold;
+            color: #fff;
+            background-color: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            animation: blinker 1s linear infinite;
+        }
+        @keyframes blinker {
+            50% { opacity: 0; }
+        }
+        #trophy-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+        #podium-display {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            z-index: 5;
+        }
+        .step {
+            width: 100px;
+            background-color: #d1d5db;
+            border: 2px solid #9ca3af;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 2rem;
+        }
+        .step.first {
+            height: 100px;
+            background-color: #fde047;
+            border: 2px solid #000;
+        }
+        .step.second {
+            height: 80px;
+            transform: translateX(-50px);
+            background-color: #9ca3af;
+        }
+        .step.third {
+            height: 60px;
+            transform: translateX(50px);
+            background-color: #cd7f32;
+        }
+        #time-display {
+            position: absolute;
+            bottom: 4px;
+            right: 4px;
+            text-2xl font-bold text-white bg-black bg-opacity-50 p-2 rounded-lg
+        }
+        .loser-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        .thumbs-down-emoji {
+            font-size: 4rem;
+            animation: bounce-thumbs 1s infinite;
+        }
+        @keyframes bounce-thumbs {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .blinking-text {
+            animation: blinker 1s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-8 flex justify-center items-center min-h-screen">
+
+    <div id="logo-splash" class="logo-splash">
+        <!-- Offizielles BVB-Logo -->
+        <svg class="bvb-logo-svg" viewBox="0 0 541 541" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="270.5" cy="270.5" r="270.5" fill="#FDE100"/>
+            <path d="M271.741 20.3061L524.225 273.74L271.741 527.174L19.2575 273.74L271.741 20.3061Z" fill="#000000"/>
+            <path d="M271.741 20.3061L524.225 273.74L271.741 527.174L19.2575 273.74L271.741 20.3061Z" stroke="#FDE100" stroke-width="15"/>
+            <g>
+                <path d="M271.741 127.174L427.536 273.74L271.741 420.306L115.947 273.74L271.741 127.174Z" fill="white"/>
+                <path d="M271.741 127.174L427.536 273.74L271.741 420.306L115.947 273.74L271.741 127.174Z" stroke="#000000" stroke-width="15"/>
+                <g>
+                    <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Inter" font-size="100" font-weight="bold" fill="#000000">BVB</text>
+                    <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Inter" font-size="100" font-weight="bold" fill="#000000" stroke="#000000" stroke-width="2">BVB</text>
+                </g>
+            </g>
+        </svg>
+    </div>
+
+    <div id="team-selection-screen" class="container rounded-3xl shadow-xl p-8 bg-white max-w-lg mx-auto">
+        <h1 class="text-4xl font-bold text-gray-800 mb-4">Wähle dein Team!</h1>
+        <p class="text-gray-600 mb-8">Klicke auf das Team-Logo, um das Spiel zu starten.</p>
+        <div class="flex flex-col md:flex-row justify-center items-center gap-6">
+            <button id="bvb-button" class="team-button p-4 rounded-full shadow-lg transition-transform hover:scale-105" data-team="bvb">
+                <svg class="w-24 h-24" viewBox="0 0 541 541" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="270.5" cy="270.5" r="270.5" fill="#FDE100"/>
+                    <path d="M271.741 20.3061L524.225 273.74L271.741 527.174L19.2575 273.74L271.741 20.3061Z" fill="#000000"/>
+                    <path d="M271.741 20.3061L524.225 273.74L271.741 527.174L19.2575 273.74L271.741 20.3061Z" stroke="#FDE100" stroke-width="15"/>
+                    <g>
+                        <path d="M271.741 127.174L427.536 273.74L271.741 420.306L115.947 273.74L271.741 127.174Z" fill="white"/>
+                        <path d="M271.741 127.174L427.536 273.74L271.741 420.306L115.947 273.74L271.741 127.174Z" stroke="#000000" stroke-width="15"/>
+                        <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Inter" font-size="100" font-weight="bold" fill="#000000">BVB</text>
+                        <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="Inter" font-size="100" font-weight="bold" fill="#000000" stroke="#000000" stroke-width="2">BVB</text>
+                    </g>
+                </svg>
+            </button>
+            <button id="real-madrid-button" class="team-button p-4 rounded-full shadow-lg transition-transform hover:scale-105" data-team="real_madrid">
+                <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center border-4 border-blue-900">
+                    <div class="w-16 h-16 bg-blue-900 rounded-full flex items-center justify-center">
+                        <span class="text-white text-2xl font-bold">REAL</span>
+                    </div>
+                </div>
+            </button>
+            <button id="liverpool-button" class="team-button p-4 rounded-full shadow-lg transition-transform hover:scale-105" data-team="liverpool">
+                <div class="w-24 h-24 bg-red-600 rounded-full flex items-center justify-center border-4 border-white">
+                    <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center">
+                        <span class="text-red-600 text-2xl font-bold">FCL</span>
+                    </div>
+                </div>
+            </button>
+        </div>
+    </div>
+
+    <div id="game-container" class="container rounded-3xl shadow-xl p-8 bg-white max-w-lg mx-auto hidden">
+        <h1 id="game-title" class="text-4xl font-bold text-gray-800 mb-4">BVB-Fan-Kick</h1>
+        <p class="text-gray-600 mb-8">Triff das Tor!</p>
+        <div id="game-wrapper" class="relative">
+            <canvas id="gameCanvas"></canvas>
+            <div id="score-display" class="absolute top-4 left-4 text-2xl font-bold text-white bg-black bg-opacity-50 p-2 rounded-lg">Tore: 0</div>
+            <div id="time-display" class="absolute bottom-4 right-4 text-2xl font-bold text-white bg-black bg-opacity-50 p-2 rounded-lg" style="right: 16px; bottom: 16px; font-size: 1.5rem;">Zeit: 02:00</div>
+            <div class="battery-container">
+                <div id="battery-level" class="battery-level bg-green-500" style="width: 30px;"></div>
+                <div class="battery-cap"></div>
+            </div>
+            <div id="goal-message" class="hidden">Tooor!!!</div>
+        </div>
+        <button id="restart-button" class="mt-8 px-6 py-3 bg-blue-500 text-white font-bold rounded-full shadow-lg hover:bg-blue-600 transition-colors duration-300">
+            Neues Spiel
+        </button>
+    </div>
+
+    <script>
+        // Emojis für Teams
+        const teamEmojis = {
+            'bvb': ['⚽️', '⚫️', '🟡', '🏆', '🥅', '🏟️', '🏃‍♂️', '🎉'],
+            'real_madrid': ['⚪️', '👑', '🏆', '🤍', '🚀', '🏟️', '🥇', '🌟'],
+            'liverpool': ['🔴', '🕊️', '🏆', '🦁', '🏟️', '⭐️', '💪', '🔥']
+        };
+        const teamColors = {
+            'bvb': '#fde047', // Gelb
+            'real_madrid': '#a8c5e6', // Blau
+            'liverpool': '#ef4444' // Rot
+        };
+        const teamBallColors = {
+            'bvb': '#fde047', // Gelb
+            'real_madrid': '#ffffff', // Weiß
+            'liverpool': '#ffffff' // Weiß
+        };
+        const teamBorderColors = {
+            'bvb': '#000000', // Schwarz
+            'real_madrid': '#0000ff', // Blau
+            'liverpool': '#ff0000' // Rot
+        };
+
+        let teamSelectionScreen = document.getElementById('team-selection-screen');
+        let gameContainer = document.getElementById('game-container');
+        let gameTitle = document.getElementById('game-title');
+        let gameCanvas = document.getElementById('gameCanvas');
+        let ctx = gameCanvas.getContext('2d');
+        let scoreDisplay = document.getElementById('score-display');
+        let restartButton = document.getElementById('restart-button');
+        let batteryLevel = document.getElementById('battery-level');
+        let goalMessage = document.getElementById('goal-message');
+        let timeDisplay = document.getElementById('time-display');
+
+        let score = 0;
+        let ball = {
+            x: 0,
+            y: 0,
+            radius: 15,
+            vx: 0,
+            vy: 0,
+            color: '#ffffff'
+        };
+        let goal = {
+            x: 0,
+            y: 50,
+            width: 80,
+            height: 40,
+            vx: 2
+        };
+        let goalkeeper = {
+            x: 0,
+            y: 0,
+            width: 10,
+            height: 40,
+            vx: 3,
+            visible: false
+        };
+        let isGoalScored = false;
+        let isDragging = false;
+        let dragStart = {x: 0, y: 0};
+        let dragCurrent = {x: 0, y: 0};
+        let dragDistance = 0;
+        let gameTime = 120;
+        let timerInterval;
+        let animationFrame;
+        let selectedTeam = '';
+
+        const postWidth = 5;
+        const postColor = '#1f2937';
+        const netColor1 = '#000000';
+        const netColor2 = '#ffffff';
+        const tileWidth = 10;
+        const tileHeight = 10;
+        
+        let isConfettiPlaying = false;
+        let confetti = [];
+        const confettiCount = 50;
+
+        function startTimer() {
+            gameTime = 120;
+            timerInterval = setInterval(() => {
+                gameTime--;
+                const minutes = Math.floor(gameTime / 60);
+                const seconds = gameTime % 60;
+                timeDisplay.textContent = `Zeit: ${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                if (gameTime <= 0) {
+                    clearInterval(timerInterval);
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            cancelAnimationFrame(animationFrame);
+            ctx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+            
+            if (score >= 20) {
+                // Siegerehrung anzeigen
+                ctx.fillStyle = '#000';
+                ctx.font = '24px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('Siegerehrung', gameCanvas.width / 2, 50);
+
+                const podiumY = gameCanvas.height - 50;
+                
+                ctx.fillStyle = '#cd7f32';
+                ctx.fillRect(gameCanvas.width / 2 + 120, podiumY - 40, 80, 40);
+                ctx.fillText('3', gameCanvas.width / 2 + 160, podiumY - 50);
+
+                ctx.fillStyle = '#9ca3af';
+                ctx.fillRect(gameCanvas.width / 2 - 200, podiumY - 60, 80, 60);
+                ctx.fillText('2', gameCanvas.width / 2 - 160, podiumY - 70);
+
+                ctx.fillStyle = '#fde047';
+                ctx.fillRect(gameCanvas.width / 2 - 40, podiumY - 80, 80, 80);
+                ctx.fillText('1', gameCanvas.width / 2, podiumY - 90);
+
+                drawTrophy(gameCanvas.width / 2, podiumY - 80);
+            } else {
+                // "Verlierer!!!"-Bildschirm anzeigen
+                ctx.fillStyle = '#000';
+                ctx.font = '4rem Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('Verlierer!!!', gameCanvas.width / 2, gameCanvas.height / 2);
+
+                const thumbsDown = '👎';
+                const emojiSize = 40;
+                const emojiCount = 20;
+                
+                for (let i = 0; i < emojiCount; i++) {
+                    const x = Math.random() * gameCanvas.width;
+                    const y = Math.random() * gameCanvas.height;
+                    ctx.font = `${emojiSize}px sans-serif`;
+                    ctx.fillText(thumbsDown, x, y);
+                }
+            }
+        }
+
+        function createConfetti() {
+            confetti = [];
+            for (let i = 0; i < confettiCount; i++) {
+                confetti.push({
+                    x: Math.random() * gameCanvas.width,
+                    y: -Math.random() * gameCanvas.height,
+                    vx: Math.random() * 4 - 2,
+                    vy: Math.random() * 4 + 2,
+                    color: `hsl(${Math.random() * 360}, 100%, 50%)`
+                });
+            }
+        }
+
+        function updateConfetti() {
+            for (let i = 0; i < confetti.length; i++) {
+                let p = confetti[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.y > gameCanvas.height) {
+                    p.y = -20;
+                    p.x = Math.random() * gameCanvas.width;
+                }
+            }
+        }
+
+        function drawConfetti() {
+            for (let i = 0; i < confetti.length; i++) {
+                let p = confetti[i];
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, 5, 5);
+            }
+        }
+
+        function resizeCanvas() {
+            gameCanvas.width = gameCanvas.parentElement.clientWidth;
+            gameCanvas.height = Math.min(gameCanvas.width, 400);
+            resetBall();
+            goal.x = (gameCanvas.width / 2) - (goal.width / 2);
+            draw();
+        }
+
+        function resetBall() {
+            ball.x = gameCanvas.width / 2;
+            ball.y = gameCanvas.height - ball.radius - 10;
+            ball.vx = 0;
+            ball.vy = 0;
+            isGoalScored = false;
+        }
+
+        function updateBatteryDisplay() {
+            const maxPowerDistance = 150;
+            const power = Math.min(dragDistance, maxPowerDistance);
+            const powerPercentage = (power / maxPowerDistance) * 100;
+            batteryLevel.style.width = powerPercentage + '%';
+
+            if (powerPercentage < 33) {
+                batteryLevel.style.backgroundColor = '#22c55e';
+            } else if (powerPercentage < 66) {
+                batteryLevel.style.backgroundColor = '#f97316';
+            } else {
+                batteryLevel.style.backgroundColor = '#ef4444';
+            }
+        }
+
+        function drawBall() {
+            const x = ball.x;
+            const y = ball.y;
+            const r = ball.radius;
+
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = ball.color;
+            ctx.fill();
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            const p = new Path2D();
+            const angle = Math.PI / 3;
+            for (let i = 0; i < 6; i++) {
+                p.lineTo(x + r * 0.4 * Math.cos(angle * i), y + r * 0.4 * Math.sin(angle * i));
+            }
+            ctx.fillStyle = '#000000';
+            ctx.fill(p);
+        }
+
+        function drawGoal() {
+            for (let i = 0; i < goal.width / tileWidth; i++) {
+                for (let j = 0; j < goal.height / tileHeight; j++) {
+                    ctx.fillStyle = (i + j) % 2 === 0 ? netColor1 : netColor2;
+                    ctx.fillRect(goal.x + i * tileWidth, goal.y + j * tileHeight, tileWidth, tileHeight);
+                }
+            }
+        
+            ctx.fillStyle = postColor;
+            ctx.fillRect(goal.x - postWidth, goal.y, postWidth, goal.height);
+            ctx.fillRect(goal.x + goal.width, goal.y, postWidth, goal.height);
+            ctx.fillRect(goal.x - postWidth, goal.y - postWidth, goal.width + 2 * postWidth, postWidth);
+        }
+
+        function drawGoalkeeper() {
+            if (goalkeeper.visible) {
+                // Zeichne Kopf (Kreis)
+                ctx.beginPath();
+                ctx.arc(goalkeeper.x + goalkeeper.width / 2, goalkeeper.y + 10, 5, 0, 2 * Math.PI);
+                ctx.fillStyle = '#000000';
+                ctx.fill();
+
+                // Zeichne Körper (Linie)
+                ctx.beginPath();
+                ctx.moveTo(goalkeeper.x + goalkeeper.width / 2, goalkeeper.y + 15);
+                ctx.lineTo(goalkeeper.x + goalkeeper.width / 2, goalkeeper.y + 30);
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Zeichne Arme (Linien)
+                ctx.beginPath();
+                ctx.moveTo(goalkeeper.x + goalkeeper.width / 2, goalkeeper.y + 20);
+                ctx.lineTo(goalkeeper.x + goalkeeper.width / 2 - 10, goalkeeper.y + 25);
+                ctx.moveTo(goalkeeper.x + goalkeeper.width / 2, goalkeeper.y + 20);
+                ctx.lineTo(goalkeeper.x + goalkeeper.width / 2 + 10, goalkeeper.y + 25);
+                ctx.stroke();
+
+                // Zeichne Beine (Linien)
+                ctx.beginPath();
+                ctx.moveTo(goalkeeper.x + goalkeeper.width / 2, goalkeeper.y + 30);
+                ctx.lineTo(goalkeeper.x + goalkeeper.width / 2 - 5, goalkeeper.y + 40);
+                ctx.moveTo(goalkeeper.x + goalkeeper.width / 2, goalkeeper.y + 30);
+                ctx.lineTo(goalkeeper.x + goalkeeper.width / 2 + 5, goalkeeper.y + 40);
+                ctx.stroke();
+            }
+        }
+
+        function drawTrophy(x, y) {
+            ctx.fillStyle = '#ffd700';
+            ctx.beginPath();
+            ctx.moveTo(x - 20, y - 50);
+            ctx.lineTo(x + 20, y - 50);
+            ctx.lineTo(x + 25, y - 60);
+            ctx.lineTo(x - 25, y - 60);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.ellipse(x, y - 60, 20, 10, 0, 0, 2 * Math.PI);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.rect(x - 10, y - 50, 20, 30);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.rect(x - 25, y - 20, 50, 10);
+            ctx.fill();
+        }
+
+        function drawMedal() {
+            const x = gameCanvas.width / 2;
+            const y = gameCanvas.height / 2;
+            ctx.fillStyle = '#ffd700';
+            ctx.beginPath();
+            ctx.arc(x, y, 40, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            
+            ctx.fillStyle = '#fff';
+            ctx.font = '24px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('15 Tore', x, y + 8);
+        }
+        
+        function drawTrophyCelebration() {
+            const x = gameCanvas.width / 2;
+            const y = gameCanvas.height / 2;
+            drawTrophy(x, y + 20);
+            ctx.fillStyle = '#fff';
+            ctx.font = '24px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('20 Tore!', x, y - 60);
+        }
+
+        function drawField() {
+            // Rasen
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+            
+            // Spielfeldlinien
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.rect(10, 10, gameCanvas.width - 20, gameCanvas.height - 20);
+            ctx.stroke();
+
+            // Mittellinie
+            ctx.beginPath();
+            ctx.moveTo(10, gameCanvas.height / 2);
+            ctx.lineTo(gameCanvas.width - 10, gameCanvas.height / 2);
+            ctx.stroke();
+            
+            // Mittelkreis
+            ctx.beginPath();
+            ctx.arc(gameCanvas.width / 2, gameCanvas.height / 2, 40, 0, 2 * Math.PI);
+            ctx.stroke();
+            
+            // Team-Logo in der Mitte
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.arc(gameCanvas.width / 2, gameCanvas.height / 2, 50, 0, 2 * Math.PI);
+            ctx.fill();
+
+            ctx.font = '2.5rem Inter';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            let logoText = '';
+            if (selectedTeam === 'bvb') {
+                logoText = 'BVB';
+            } else if (selectedTeam === 'real_madrid') {
+                logoText = 'REAL';
+            } else if (selectedTeam === 'liverpool') {
+                logoText = 'FCL';
+            }
+            ctx.fillStyle = '#000000';
+            ctx.fillText(logoText, gameCanvas.width / 2, gameCanvas.height / 2);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+            
+            drawField();
+            drawGoal();
+            drawGoalkeeper();
+            drawBall();
+
+            if (isDragging) {
+                ctx.beginPath();
+                ctx.moveTo(ball.x, ball.y);
+                ctx.lineTo(dragCurrent.x, dragCurrent.y);
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+            }
+
+            if (isConfettiPlaying) {
+                updateConfetti();
+                drawConfetti();
+            }
+        }
+
+        function update() {
+            if (gameTime <= 0) {
+                 endGame();
+                 return;
+            }
+
+            let currentVx = 2;
+            goalkeeper.visible = false;
+            if (score >= 10) {
+                currentVx = 5;
+                goalkeeper.visible = true;
+                goalkeeper.y = goal.y + goal.height;
+                goalkeeper.x = goal.x + goal.width / 2;
+            } else if (score >= 5) {
+                currentVx = 4;
+            }
+
+            goal.vx = Math.sign(goal.vx) * currentVx;
+            goal.x += goal.vx;
+            if (goal.x + goal.width > gameCanvas.width || goal.x < 0) {
+                goal.vx *= -1;
+            }
+
+            if (goalkeeper.visible) {
+                goalkeeper.x = goal.x + goal.width / 2 - goalkeeper.width / 2;
+            }
+
+            if (!isGoalScored) {
+                ball.x += ball.vx;
+                ball.y += ball.vy;
+
+                ball.vx *= 0.99;
+                ball.vy *= 0.99;
+
+                if (ball.x + ball.radius > gameCanvas.width || ball.x - ball.radius < 0) {
+                    ball.vx *= -0.8;
+                }
+                if (ball.y - ball.radius < 0) {
+                    ball.vy *= -0.8;
+                }
+                if (ball.y + ball.radius > gameCanvas.height) {
+                    ball.vy *= -0.8;
+                }
+                
+                if (goalkeeper.visible && ball.x > goalkeeper.x && ball.x < goalkeeper.x + goalkeeper.width && ball.y > goalkeeper.y && ball.y < goalkeeper.y + goalkeeper.height) {
+                    ball.vx *= -1;
+                    ball.vy *= -1;
+                }
+
+                if (ball.x > goal.x && ball.x < goal.x + goal.width && ball.y > goal.y && ball.y < goal.y + goal.height && !isGoalScored) {
+                    isGoalScored = true;
+                    score++;
+                    scoreDisplay.textContent = 'Tore: ' + score;
+                    goalMessage.classList.remove('hidden');
+
+                    if (score === 15) {
+                        isConfettiPlaying = true;
+                        createConfetti();
+                        setTimeout(() => {
+                           isConfettiPlaying = false;
+                        }, 2000);
+                    }
+                    if (score === 20) {
+                        isConfettiPlaying = true;
+                        createConfetti();
+                        setTimeout(() => {
+                           isConfettiPlaying = false;
+                        }, 2000);
+                        endGame();
+                    }
+
+                    setTimeout(() => {
+                        resetBall();
+                        goalMessage.classList.add('hidden');
+                    }, 1000);
+                }
+            }
+            
+            draw();
+            animationFrame = requestAnimationFrame(update);
+        }
+        
+        function getCoordinates(event) {
+            const rect = gameCanvas.getBoundingClientRect();
+            let clientX, clientY;
+            if (event.touches && event.touches.length > 0) {
+                clientX = event.touches[0].clientX;
+                clientY = event.touches[0].clientY;
+            } else if (event.changedTouches && event.changedTouches.length > 0) {
+                clientX = event.changedTouches[0].clientX;
+                clientY = event.changedTouches[0].clientY;
+            } else {
+                clientX = event.clientX;
+                clientY = event.clientY;
+            }
+            return {
+                x: clientX - rect.left,
+                y: clientY - rect.top
+            };
+        }
+
+        function handleDragStart(event) {
+            const coords = getCoordinates(event);
+            if (Math.hypot(coords.x - ball.x, coords.y - ball.y) < ball.radius * 2) {
+                isDragging = true;
+                dragStart.x = coords.x;
+                dragStart.y = coords.y;
+                ball.vx = 0;
+                ball.vy = 0;
+            }
+        }
+        
+        function handleDragMove(event) {
+            if (!isDragging) return;
+            const coords = getCoordinates(event);
+            dragCurrent.x = coords.x;
+            dragCurrent.y = coords.y;
+            dragDistance = Math.hypot(dragCurrent.x - dragStart.x, dragCurrent.y - dragStart.y);
+            updateBatteryDisplay();
+        }
+
+        function handleDragEnd(event) {
+            if (!isDragging) return;
+            const coords = getCoordinates(event);
+            
+            const dx = coords.x - dragStart.x;
+            const dy = coords.y - dragStart.y;
+            const power = Math.min(Math.hypot(dx, dy), 150) * 0.1;
+
+            ball.vx = dx * 0.05;
+            ball.vy = dy * 0.05;
+
+            isDragging = false;
+            dragDistance = 0;
+            updateBatteryDisplay();
+        }
+
+        function showTeamSelection() {
+            gameContainer.classList.add('hidden');
+            teamSelectionScreen.classList.remove('hidden');
+        }
+
+        function startGame(team) {
+            selectedTeam = team;
+            gameCanvas.style.borderColor = teamBorderColors[team];
+            ball.color = teamBallColors[team];
+            gameTitle.textContent = team === 'bvb' ? 'BVB-Fan-Kick' : (team === 'real_madrid' ? 'Real Madrid Fan-Kick' : 'Liverpool Fan-Kick');
+            teamSelectionScreen.classList.add('hidden');
+            gameContainer.classList.remove('hidden');
+            score = 0;
+            scoreDisplay.textContent = 'Tore: 0';
+            goalkeeper.visible = false;
+            goal.vx = 2;
+            resizeCanvas();
+            startTimer();
+            animationFrame = requestAnimationFrame(update);
+        }
+
+        function initGame() {
+            const logoSplash = document.getElementById('logo-splash');
+            setTimeout(() => {
+                logoSplash.classList.add('hide');
+                showTeamSelection();
+            }, 2000);
+        }
+
+        document.getElementById('bvb-button').addEventListener('click', () => startGame('bvb'));
+        document.getElementById('real-madrid-button').addEventListener('click', () => startGame('real_madrid'));
+        document.getElementById('liverpool-button').addEventListener('click', () => startGame('liverpool'));
+        
+        restartButton.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            cancelAnimationFrame(animationFrame);
+            resetBall();
+            showTeamSelection();
+        });
+
+        gameCanvas.addEventListener('mousedown', handleDragStart);
+        gameCanvas.addEventListener('mousemove', handleDragMove);
+        gameCanvas.addEventListener('mouseup', handleDragEnd);
+        gameCanvas.addEventListener('touchstart', handleDragStart);
+        gameCanvas.addEventListener('touchmove', handleDragMove);
+        gameCanvas.addEventListener('touchend', handleDragEnd);
+
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function() {
+            initGame();
+        };
+    </script>
+</body>
+</html>
